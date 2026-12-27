@@ -1,0 +1,78 @@
+# Producción en un solo servidor: base de datos, sistema, tareas, respaldo y HTTPS.
+name: valle
+
+x-app: &app
+  image: valle-grande
+  restart: unless-stopped
+  env_file: .env
+  environment: &entorno
+    VG_DATABASE_URL: postgresql+psycopg://valle:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}@db:5432/valle
+  volumes:
+    - archivos:/datos/archivos
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: valle
+      POSTGRES_DB: valle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: America/Lima
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, valle, -d, valle]
+      interval: 5s
+      retries: 20
+
+  # Actualiza el esquema y crea los almacenes base; termina antes de que arranque el sistema.
+  preparar:
+    <<: *app
+    build: .
+    restart: "no"
+    command: sh -c "alembic upgrade head && python -m app.cli iniciar"
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *app
+    depends_on:
+      preparar: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/api/salud')"]
+      interval: 15s
+      retries: 5
+
+  tareas:
+    <<: *app
+    command: python -m app.tareas
+    depends_on:
+      preparar: { condition: service_completed_successfully }
+
+  respaldo:
+    <<: *app
+    command: sh /srv/ops/respaldo-diario.sh
+    environment:
+      <<: *entorno
+      RESPALDO_CLAVE: ${RESPALDO_CLAVE:?Define RESPALDO_CLAVE en .env}
+      RESPALDO_DIAS: ${RESPALDO_DIAS:-30}
+    volumes:
+      - archivos:/datos/archivos:ro
+      - ./respaldos:/respaldos
+    depends_on:
+      preparar: { condition: service_completed_successfully }
+
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMINIO:?Define DOMINIO en .env} --to web:8000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - certificados:/data
+    depends_on: [web]
+
+volumes:
+  datos:
+  archivos:
+  certificados:
