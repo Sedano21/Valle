@@ -78,6 +78,41 @@ jobs:
             taskkill /T /F /PID $p.Id
             Start-Sleep 2
           }
+      - name: Recibir una mejora sola, sin perder datos ni archivos editados
+        env:
+          VALLE_CADA_SEGUNDOS: "2"
+        run: |
+          $base = "$env:RUNNER_TEMP\con espacios"
+          git config --global user.email pruebas@example.com
+          git config --global user.name Pruebas
+          git checkout -q -B prueba
+          git clone -q --bare . "$base\origen.git"
+          git clone -q "$base\origen.git" "$base\copia"
+          git clone -q "$base\origen.git" "$base\mejora"
+          cd "$base\copia"
+          Add-Content README.md "nota propia"
+          $p = Start-Process cmd -ArgumentList '/c', 'iniciar.bat --sin-navegador > salida.txt 2>&1' -PassThru
+          function Esperar($version) {
+            foreach ($i in 1..60) {
+              try { if ((Invoke-RestMethod http://localhost:8000/api/salud).version -eq $version) { return } } catch {}
+              Start-Sleep 2
+            }
+            Get-Content salida.txt -Encoding utf8
+            throw "No llegó la versión $version"
+          }
+          Esperar (git rev-parse HEAD)
+          cd "$base\mejora"
+          (Get-Content backend/app/modelos.py -Raw -Encoding utf8) -replace '(?m)^(    capacidad_kg: .*)$', "`$1`n    prioridad: Mapped[int] = mapped_column(default=3)" | Set-Content backend/app/modelos.py -Encoding utf8
+          git commit -qam "Mejora de prueba"
+          git push -q
+          $nueva = git rev-parse HEAD
+          cd "$base\copia"
+          Esperar $nueva
+          Get-Content salida.txt -Encoding utf8
+          if (-not (Select-String -Path README.md -Pattern "nota propia" -Quiet)) { throw "Se perdió el archivo editado" }
+          python -c "import sqlite3; c = sqlite3.connect('datos-prueba/valle.db'); print(c.execute('select count(*), min(prioridad) from almacenes').fetchone()); assert c.execute('select count(*) from kardex').fetchone()[0] > 0"
+          if ($LASTEXITCODE) { exit 1 }
+          taskkill /T /F /PID $p.Id
       - name: Pruebas sin servidor de base de datos
         working-directory: backend
         env:
