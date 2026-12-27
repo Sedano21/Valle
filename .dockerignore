@@ -8,3 +8,5 @@
 backend/datos
 backend/tests
 respaldos
+.venv-prueba
+datos-prueba

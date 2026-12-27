@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
+from app.db import LOCAL
 from app.main import app
 from app.modelos import Usuario
 from app.permisos import PERMISOS, ROLES
@@ -87,6 +88,8 @@ def test_cobertura_presta_permisos_y_no_deja_salir_juntas(perfiles, entrar, db):
 @pytest.mark.parametrize("orden", ["UPDATE {} SET id = id", "DELETE FROM {}", "TRUNCATE {} CASCADE"])
 @pytest.mark.parametrize("tabla", ["auditoria", "kardex"])
 def test_historial_inmutable(db, orden, tabla):
+    if LOCAL and orden.startswith("TRUNCATE"):
+        pytest.skip("SQLite no tiene TRUNCATE")
     with pytest.raises(DBAPIError, match="no se puede modificar"):
         db.execute(text(orden.format(tabla)))
 

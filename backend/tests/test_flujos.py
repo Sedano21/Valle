@@ -58,6 +58,18 @@ def test_compra_cuarentena_fumigacion_y_tres_vias(perfiles, ids, db):
     assert any(c["documento"] == "F009-1" and c["saldo"] == 2500 for c in a.get("/cuentas-pagar"))
 
 
+def test_factura_antes_que_la_mercaderia_no_impide_recibir(perfiles, ids):
+    g, s, a = perfiles.gerencia, perfiles.supervision, perfiles.administracion
+    oc = g.post("/ordenes-compra", {"proveedor_id": ids.proveedor("Granos"), "fecha_entrega": laborable(), "items": [
+        {"producto_id": ids.producto("Trigo en grano"), "cantidad": 100, "precio": 2}]})  # fmt: skip
+    f = {"numero": "F009-2", "fecha": hoy().isoformat(), "total": 200}
+    x = a.post(f"/ordenes-compra/{oc['id']}/factura", f)
+    assert x["estado"] == "EMITIDA" and "no hay ingreso" in x["facturas"][0]["observacion"]
+    assert oc["id"] in [o["id"] for o in s.get("/ordenes-compra?abiertas=true")]
+    s.post("/recepciones", {"oc_item_id": oc["items"][0]["id"], "almacen_id": ids.almacen("PLANTA_MP"), "cantidad": 100})
+    assert next(o for o in a.get("/ordenes-compra") if o["id"] == oc["id"])["estado"] == "OBSERVADA"
+
+
 def test_rechazo_devuelve_y_libera_la_orden(perfiles, ids):
     ing = next(x for x in perfiles.produccion.get("/recepciones")["ingresos"] if x["estado"] == "CUARENTENA")
     x = perfiles.produccion.post(f"/recepciones/{ing['id']}/rechazar", {"devolucion": "PROVEEDOR_RECOGE", "motivo": "Humedad alta"})

@@ -12,7 +12,7 @@ RUN apt-get update \
  && useradd --uid 1000 --create-home valle \
  && install -d -o valle -g valle /datos/archivos /respaldos
 WORKDIR /srv/backend
-COPY backend/requirements.txt ./
+COPY backend/requirements.txt backend/requirements-local.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY ops/*.sh /srv/ops/

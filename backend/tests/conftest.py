@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 
 from app import seguridad
 from app.config import ajustes
-from app.db import engine, get_db
+from app.db import LOCAL, engine, get_db
+from app.local import crear_esquema
 from app.main import app
 from app.seed import cargar
 
@@ -26,12 +27,16 @@ seguridad._scrypt = lambda clave, sal: hashlib.scrypt(clave.encode(), salt=sal, 
 
 @pytest.fixture(scope="session", autouse=True)
 def base(tmp_path_factory):
-    """Crea el esquema con las migraciones reales y carga los datos de ejemplo una sola vez."""
+    """Crea el esquema (con las migraciones reales en PostgreSQL) y carga los datos de ejemplo una sola vez."""
     assert "test" in engine.url.database, "Las pruebas borran la base: usa una que diga «test»"
     ajustes().archivos_dir = tmp_path_factory.mktemp("archivos")
-    with engine.begin() as c:
-        c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
-    command.upgrade(Config(Path(__file__).parent.parent / "alembic.ini"), "head")
+    if LOCAL:
+        Path(engine.url.database).unlink(missing_ok=True)
+        crear_esquema()
+    else:
+        with engine.begin() as c:
+            c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+        command.upgrade(Config(Path(__file__).parent.parent / "alembic.ini"), "head")
     with Session(engine, expire_on_commit=False) as db:
         cargar(db, CLAVE)
 

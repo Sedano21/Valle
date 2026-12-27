@@ -58,7 +58,7 @@ export default function Compras() {
       accion: 'Emitir', ok: 'Orden emitida',
       enviar: (v) => api.post('/ordenes-compra', { ...v, requerimientos: r ? [r.id] : [] }),
     })
-  const filas = (q.d ?? []).filter((o) => ver === 'todas' || (ver === 'abiertas' ? ['EMITIDA', 'PARCIAL'].includes(o.estado) : ['RECIBIDA', 'OBSERVADA'].includes(o.estado)))
+  const filas = (q.d ?? []).filter((o) => ver === 'todas' || (ver === 'abiertas' ? ['EMITIDA', 'PARCIAL'].includes(o.estado) : ['RECIBIDA', 'OBSERVADA'].includes(o.estado) || o.facturas.some((f: Fila) => f.observacion && !f.validada)))
   return (
     <Pagina titulo="Órdenes de compra" texto="La orden, el ingreso y la factura se cruzan antes de pagar." acciones={puede('compras.crear') && <Btn tipo="p" icono={Plus} g="nueva-oc" onClick={() => nueva()}>Nueva orden</Btn>}>
       {!!reqs.d?.length && (

@@ -344,7 +344,8 @@ def _estado_oc(oc: OrdenCompra) -> None:
     if oc.estado in ("VALIDADA", "ANULADA"):
         return
     completo = all(i.recibido >= i.cantidad * (1 - TOLERANCIA) for i in oc.items)
-    if any(f.observacion and not f.validada for f in oc.facturas):
+    # Una factura que llega antes que la mercadería no debe impedir la recepción.
+    if completo and any(f.observacion and not f.validada for f in oc.facturas):
         oc.estado = "OBSERVADA"
     else:
         oc.estado = "RECIBIDA" if completo else "PARCIAL" if any(i.recibido for i in oc.items) else "EMITIDA"

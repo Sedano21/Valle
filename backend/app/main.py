@@ -1,3 +1,5 @@
+import mimetypes
+
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -69,6 +71,10 @@ async def cabeceras(request: Request, call_next):
         )
     return respuesta
 
+
+# Windows puede tener estos tipos cambiados en su registro, y el navegador rechazaría las pantallas.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 # En producción la misma aplicación sirve la pantalla ya compilada.
 web = ajustes().frontend_dir.resolve()

@@ -4,7 +4,30 @@ Sistema interno de una empresa de harinas y granos andinos: pedidos, compras, pl
 
 > Los clientes, personas, precios y cuentas de los datos de ejemplo son ficticios. No subas a este repositorio datos reales, documentos de clientes ni claves.
 
-## Probarlo en tu computadora
+## Probarlo rápido en tu computadora
+
+Solo necesitas [Python](https://www.python.org/downloads/) 3.12 o más nuevo. No hay que instalar base de datos, Node ni Docker.
+
+1. Descarga el código con **Code → Download ZIP** y descomprímelo.
+2. Haz doble clic en `iniciar.bat`. En Mac o Linux, ejecuta `python3 iniciar.py`.
+
+La primera vez necesita internet y tarda alrededor de un minuto. Después se abre solo en el navegador. La clave de los cinco usuarios es `valle-prueba`.
+
+| Usuario | Perfil |
+| --- | --- |
+| `gerencia` | Gerencia general y comercial |
+| `produccion` | Producción y calidad |
+| `supervision` | Supervisión de planta |
+| `administracion` | Administración y finanzas |
+| `ventas` | Ventas Lima |
+
+Para empezar a conocerlo, entra a **Flujos de trabajo**: los 22 procesos se recorren paso a paso sobre las pantallas reales.
+
+Lo que registres se guarda en la carpeta `datos-prueba` y sigue ahí al volver a abrirlo. Para volver a los datos de ejemplo, cierra el sistema y borra esa carpeta, o ejecuta `python iniciar.py --reiniciar`.
+
+Esta versión es para revisar: funciona en una sola computadora y no hace respaldos. Para trabajar en equipo usa la instalación en servidor.
+
+## Desarrollarlo con PostgreSQL
 
 Necesitas Python 3.13, Node 22 y PostgreSQL 16 o 17.
 
@@ -25,19 +48,9 @@ python -m app.seed --clave "una-clave-de-prueba"
 VG_COOKIE_SEGURA=false uvicorn app.main:app --reload
 ```
 
-Abre <http://localhost:8000> y entra con la clave que elegiste y uno de estos usuarios:
+Abre <http://localhost:8000> y entra con la clave que elegiste y uno de los cinco usuarios de arriba.
 
-| Usuario | Perfil |
-| --- | --- |
-| `gerencia` | Gerencia general y comercial |
-| `produccion` | Producción y calidad |
-| `supervision` | Supervisión de planta |
-| `administracion` | Administración y finanzas |
-| `ventas` | Ventas Lima |
-
-Para empezar a conocerlo, entra a **Flujos de trabajo**: los 22 procesos se recorren paso a paso sobre las pantallas reales.
-
-Para cambiar pantallas con recarga automática, deja el servidor corriendo y ejecuta `npm run dev` en `frontend`.
+Para cambiar pantallas con recarga automática, deja el servidor corriendo y ejecuta `npm run dev` en `frontend`. Al terminar, corre `npm run build` y sube también `frontend/dist`: la usa la versión rápida.
 
 ## Ponerlo en un servidor
 
@@ -91,6 +104,7 @@ El correo y WhatsApp son opcionales. Sin sus claves, los avisos salen solo en pa
 | `backend/migraciones/` | Cambios del esquema, con Alembic |
 | `frontend/src/paginas/` | Una pantalla por archivo |
 | `frontend/src/flujos.ts` | Los 22 procesos y sus recorridos |
+| `iniciar.py`, `backend/app/local.py` | Versión rápida en una sola computadora, con los datos en un archivo |
 | `ops/` | Respaldo y restauración |
 
 Servidor en FastAPI con SQLAlchemy y PostgreSQL. Pantallas en React con TypeScript.
@@ -118,5 +132,6 @@ Servidor en FastAPI con SQLAlchemy y PostgreSQL. Pantallas en React con TypeScri
 cd backend
 createdb -O valle valle_test
 pytest -q && ruff check .
+VG_TEST_DATABASE_URL=sqlite:///test.db pytest -q    # versión rápida
 cd ../frontend && npm run build
 ```
