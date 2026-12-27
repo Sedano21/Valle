@@ -6,7 +6,7 @@ Sistema interno de una empresa de harinas y granos andinos: pedidos, compras, pl
 
 ## Probarlo en tu computadora
 
-Necesitas Python 3.13, Node 22 y PostgreSQL 16.
+Necesitas Python 3.13, Node 22 y PostgreSQL 16 o 17.
 
 ```bash
 # 1. Base de datos

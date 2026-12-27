@@ -2,6 +2,7 @@
 name: valle
 
 x-app: &app
+  build: .
   image: valle-grande
   restart: unless-stopped
   env_file: .env
@@ -12,7 +13,7 @@ x-app: &app
 
 services:
   db:
-    image: postgres:16
+    image: postgres:17 # la misma versión que el cliente que hace los respaldos
     restart: unless-stopped
     environment:
       POSTGRES_USER: valle
@@ -29,7 +30,6 @@ services:
   # Actualiza el esquema y crea los almacenes base; termina antes de que arranque el sistema.
   preparar:
     <<: *app
-    build: .
     restart: "no"
     command: sh -c "alembic upgrade head && python -m app.cli iniciar"
     depends_on:
