@@ -9,3 +9,8 @@ node_modules/
 dist/
 respaldos/
 *.log
+!frontend/dist/
+.venv-prueba/
+datos-prueba/
+backend/*.db
+salida.txt

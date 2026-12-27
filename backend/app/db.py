@@ -1,18 +1,54 @@
 from collections.abc import Iterator
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends
-from sqlalchemy import create_engine
+from sqlalchemy import DateTime, create_engine, event
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.types import TypeDecorator
 
 from .config import ajustes
 
 LIMA = ZoneInfo("America/Lima")
 
 engine = create_engine(ajustes().database_url, pool_pre_ping=True)
+LOCAL = engine.dialect.name == "sqlite"  # versión de prueba: un solo archivo, sin servidor de base de datos
+insert = sqlite.insert if LOCAL else postgresql.insert
+
+if LOCAL:
+
+    @event.listens_for(engine, "connect")
+    def _preparar(conexion, _):
+        conexion.isolation_level = None  # las transacciones las abre _abrir; así funcionan los puntos de retorno
+        conexion.execute("PRAGMA foreign_keys = ON")
+        conexion.execute("PRAGMA busy_timeout = 30000")
+        # Funciones que PostgreSQL trae y SQLite no, o que en SQLite ignoran las tildes.
+        conexion.create_function("lower", 1, lambda t: t if t is None else str(t).lower(), deterministic=True)
+        conexion.create_function("upper", 1, lambda t: t if t is None else str(t).upper(), deterministic=True)
+        conexion.create_function("lpad", 3, lambda t, n, c: str(t).rjust(n, c)[:n], deterministic=True)
+        conexion.create_function("concat", -1, lambda *t: "".join(str(x) for x in t if x is not None), deterministic=True)
+
+    @event.listens_for(engine, "begin")
+    def _abrir(conexion):
+        conexion.exec_driver_sql("BEGIN IMMEDIATE")  # una operación a la vez: reemplaza los bloqueos por fila
+
+
+class Momento(TypeDecorator):
+    """Fecha y hora con zona. SQLite no guarda la zona, así que allí se escribe y se lee en UTC."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, valor, dialecto):
+        return valor.astimezone(UTC).replace(tzinfo=None) if valor and dialecto.name == "sqlite" else valor
+
+    def process_result_value(self, valor, dialecto):
+        return valor.replace(tzinfo=UTC) if valor and dialecto.name == "sqlite" else valor
+
+
 Sesion = sessionmaker(engine, expire_on_commit=False)
 
 

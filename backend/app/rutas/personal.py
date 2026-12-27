@@ -8,9 +8,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 
-from ..db import LIMA, Db, dinero, fila, hoy, num
+from ..db import LIMA, Db, dinero, fila, hoy, insert, num
 from ..modelos import AprobacionHoras, Archivo, Contratacion, Empleado, Marcacion, Permiso
 from ..seguridad import Actor, con
 from ..servicios.comunes import (

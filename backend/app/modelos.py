@@ -3,14 +3,14 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import JSON, CheckConstraint, Date, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .db import Base
+from .db import Base, Momento
 
 Id = Mapped[int]
-Momento = DateTime(timezone=True)
+Json = postgresql.JSONB().with_variant(JSON(), "sqlite")
 Cant = Numeric(14, 3)
 Precio = Numeric(14, 4)
 Soles = Numeric(14, 2)
@@ -32,7 +32,7 @@ def creado():
 class Configuracion(Base):
     __tablename__ = "configuracion"
     clave: Mapped[str] = mapped_column(String(60), primary_key=True)
-    valor: Mapped[dict | list | str | float | int] = mapped_column(JSONB)
+    valor: Mapped[dict | list | str | float | int] = mapped_column(Json)
 
 
 class Correlativo(Base):
@@ -88,7 +88,7 @@ class Auditoria(Base):
     accion: Mapped[str] = mapped_column(String(200))
     entidad: Mapped[str] = mapped_column(String(40))
     referencia: Mapped[str | None] = mapped_column(String(60))
-    detalle: Mapped[dict | None] = mapped_column(JSONB)
+    detalle: Mapped[dict | None] = mapped_column(Json)
     usuario: Mapped[Usuario | None] = relationship()
 
 
@@ -152,7 +152,7 @@ class Cliente(Base):
     requiere_cita: Mapped[bool] = mapped_column(default=False)
     doble_guia: Mapped[bool] = mapped_column(default=False)
     usa_portal: Mapped[bool] = mapped_column(default=False)
-    dias_pago: Mapped[list] = mapped_column(JSONB, default=list)  # ventanas de pago del mes, p. ej. [9, 25]
+    dias_pago: Mapped[list] = mapped_column(Json, default=list)  # ventanas de pago del mes, p. ej. [9, 25]
     direccion_entrega: Mapped[str | None] = mapped_column(String(200))
     ubigeo_entrega: Mapped[str | None] = mapped_column(String(6))
     gestor: Mapped[str] = mapped_column(String(20), default="ADMINISTRACION")
@@ -417,7 +417,7 @@ class Recepcion(Base):
     precio: Mapped[Decimal] = mapped_column(Precio)
     fuera_horario: Mapped[bool] = mapped_column(default=False)
     estado: Mapped[str] = mapped_column(String(12))  # CUARENTENA, CONFORME, DEVUELTO
-    muestreo: Mapped[dict | None] = mapped_column(JSONB)
+    muestreo: Mapped[dict | None] = mapped_column(Json)
     muestreado_por_id: Mapped[int | None] = fk("usuarios")
     muestreado_en: Mapped[datetime | None] = mapped_column(Momento)
     devolucion: Mapped[str | None] = mapped_column(String(20))  # PROVEEDOR_RECOGE, PROVEEDOR_PAGA_FLETE
@@ -467,7 +467,7 @@ class Certificado(Base):
     tipo: Mapped[str] = mapped_column(String(12))  # CALIDAD, FUMIGACION
     lote_id: Mapped[int] = fk("lotes")
     fecha: Mapped[date] = mapped_column(Date)
-    datos: Mapped[dict] = mapped_column(JSONB)
+    datos: Mapped[dict] = mapped_column(Json)
     firmado_por_id: Mapped[int | None] = fk("usuarios")
     firmado_en: Mapped[datetime | None] = mapped_column(Momento)
     firma: Mapped[str | None] = mapped_column(String(64))
@@ -694,11 +694,11 @@ class Guia(Base):
     numero: Mapped[int]
     tipo: Mapped[str] = mapped_column(String(10))  # VENTA, TRASLADO
     fecha: Mapped[date] = mapped_column(Date)
-    partida: Mapped[dict] = mapped_column(JSONB)
-    llegada: Mapped[dict] = mapped_column(JSONB)
-    transporte: Mapped[dict] = mapped_column(JSONB)
+    partida: Mapped[dict] = mapped_column(Json)
+    llegada: Mapped[dict] = mapped_column(Json)
+    transporte: Mapped[dict] = mapped_column(Json)
     estado: Mapped[str] = mapped_column(String(12), default="PENDIENTE")  # PENDIENTE, ENVIADA, ACEPTADA, RECHAZADA, ANULADA
-    respuesta: Mapped[dict | None] = mapped_column(JSONB)
+    respuesta: Mapped[dict | None] = mapped_column(Json)
     motivo_anulacion: Mapped[str | None] = mapped_column(Text)
     despacho: Mapped[Despacho] = relationship(back_populates="guias")
     __table_args__ = (UniqueConstraint("serie", "numero"),)
@@ -727,9 +727,9 @@ class Comprobante(Base):
     vence: Mapped[date | None] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(12), default="PENDIENTE")
     # PENDIENTE, ENVIADA, ACEPTADA, RECHAZADA, ANULADA, INTERNO (nota de pedido)
-    respuesta: Mapped[dict | None] = mapped_column(JSONB)
+    respuesta: Mapped[dict | None] = mapped_column(Json)
     portal_estado: Mapped[str | None] = mapped_column(String(12))  # POR_SUBIR, SUBIDO, APROBADO, OBSERVADO
-    portal_checklist: Mapped[list] = mapped_column(JSONB, default=list)
+    portal_checklist: Mapped[list] = mapped_column(Json, default=list)
     portal_aprobado: Mapped[date | None] = mapped_column(Date)
     cliente: Mapped[Cliente] = relationship()
     referencia: Mapped["Comprobante | None"] = relationship(remote_side=[id])
@@ -953,7 +953,7 @@ class Contratacion(Base):
     fecha_ingreso: Mapped[date] = mapped_column(Date)
     sueldo: Mapped[Decimal | None] = mapped_column(Soles)
     estado: Mapped[str] = mapped_column(String(12), default="SOLICITADA")  # SOLICITADA, APROBADA, RECHAZADA, COMPLETADA
-    checklist: Mapped[dict] = mapped_column(JSONB, default=dict)
+    checklist: Mapped[dict] = mapped_column(Json, default=dict)
     documento: Mapped[str | None] = mapped_column(String(15))
     nombre: Mapped[str | None] = mapped_column(String(120))
     empleado_id: Mapped[int | None] = fk("empleados")

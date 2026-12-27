@@ -7,10 +7,10 @@ from typing import Any
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from ..config import ajustes
+from ..db import insert
 from ..modelos import Archivo, Auditoria, Configuracion, Correlativo, Mensaje, Notificacion, Usuario
 
 CONFIG_BASE: dict[str, Any] = {

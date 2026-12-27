@@ -13,6 +13,7 @@ class Ajustes(BaseSettings):
     archivos_dir: Path = Path("./datos/archivos")
     frontend_dir: Path = Path("../frontend/dist")
     cookie_segura: bool = True
+    version: str = ""  # la versión rápida la usa para que el navegador se recargue al actualizar
     sesion_horas: int = 12
     max_archivo_mb: int = 15
 
