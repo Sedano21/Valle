@@ -25,6 +25,12 @@ Para empezar a conocerlo, entra a **Flujos de trabajo**: los 22 procesos se reco
 
 Lo que registres se guarda en la carpeta `datos-prueba` y sigue ahí al volver a abrirlo. Para volver a los datos de ejemplo, cierra el sistema y borra esa carpeta, o ejecuta `python iniciar.py --reiniciar`.
 
+### Recibir las mejoras solas
+
+Si abriste la carpeta clonándola con Git (por ejemplo, desde VS Code), deja `iniciar.bat` abierto: cada 20 segundos busca mejoras en la rama que tienes abierta, las descarga, se vuelve a abrir y recarga el navegador. No toca tus datos de prueba ni los archivos que hayas editado. Con el ZIP hay que volver a descargarlo.
+
+Al abrir una versión con tablas distintas, los datos se pasan a las nuevas y queda una copia en `datos-prueba/valle-anterior.db`.
+
 Esta versión es para revisar: funciona en una sola computadora y no hace respaldos. Para trabajar en equipo usa la instalación en servidor.
 
 ## Desarrollarlo con PostgreSQL

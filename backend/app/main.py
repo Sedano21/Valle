@@ -33,7 +33,7 @@ for modulo in (sistema, maestros, comercial, compras, inventario, produccion, ca
 @api.get("/salud", tags=["sistema"])
 def salud(db: Db):
     db.execute(text("select 1"))
-    return {"ok": True}
+    return {"ok": True, "version": ajustes().version}
 
 
 @api.api_route("/{resto:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)

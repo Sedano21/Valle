@@ -1,5 +1,5 @@
 // Guarda la pantalla para que abra rápido con mala señal. Los datos (/api) siempre van a la red.
-const CACHE = 'valle-1'
+const CACHE = 'valle-2'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) =>
@@ -19,6 +19,8 @@ self.addEventListener('fetch', (e) => {
   }
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).then(guardar).catch(() => caches.match('/').then((r) => r || Response.error())))
+  } else if (!url.pathname.startsWith('/assets/')) {
+    e.respondWith(fetch(e.request).then(guardar).catch(() => caches.match(e.request).then((r) => r || Response.error())))
   } else {
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then(guardar)))
   }
